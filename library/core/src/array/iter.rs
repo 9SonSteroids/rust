@@ -2,6 +2,7 @@
 
 use crate::intrinsics::transmute_unchecked;
 use crate::iter::{FusedIterator, TrustedLen, TrustedRandomAccessNoCoerce};
+use crate::marker::Destruct;
 use crate::mem::{ManuallyDrop, MaybeUninit};
 use crate::num::NonZero;
 use crate::ops::{Deref as _, DerefMut as _, IndexRange, Range, Try};
@@ -41,7 +42,8 @@ impl<T, const N: usize> !Iterator for [T; N] {}
 // hides this implementation from explicit `.into_iter()` calls on editions < 2021,
 // so those calls will still resolve to the slice implementation, by reference.
 #[stable(feature = "array_into_iter_impl", since = "1.53.0")]
-impl<T, const N: usize> IntoIterator for [T; N] {
+#[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+const impl<T, const N: usize> IntoIterator for [T; N] {
     type Item = T;
     type IntoIter = IntoIter<T, N>;
 
@@ -238,7 +240,8 @@ impl<T, const N: usize> Default for IntoIter<T, N> {
 }
 
 #[stable(feature = "array_value_iter_impls", since = "1.40.0")]
-impl<T, const N: usize> Iterator for IntoIter<T, N> {
+#[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+const impl<T, const N: usize> Iterator for IntoIter<T, N> {
     type Item = T;
 
     #[inline]
@@ -254,7 +257,8 @@ impl<T, const N: usize> Iterator for IntoIter<T, N> {
     #[inline]
     fn fold<Acc, Fold>(mut self, init: Acc, fold: Fold) -> Acc
     where
-        Fold: FnMut(Acc, Self::Item) -> Acc,
+        Self: Sized + [const] Destruct,
+        Fold: [const] FnMut(Acc, Self::Item) -> Acc + [const] Destruct,
     {
         self.unsize_mut().fold(init, fold)
     }
@@ -263,23 +267,33 @@ impl<T, const N: usize> Iterator for IntoIter<T, N> {
     fn try_fold<B, F, R>(&mut self, init: B, f: F) -> R
     where
         Self: Sized,
-        F: FnMut(B, Self::Item) -> R,
-        R: Try<Output = B>,
+        F: [const] FnMut(B, Self::Item) -> R + [const] Destruct,
+        R: [const] Try<Output = B>,
     {
         self.unsize_mut().try_fold(init, f)
     }
 
     #[inline]
-    fn count(self) -> usize {
-        self.len()
+    fn count(self) -> usize
+    where
+        Self: Sized + [const] Destruct,
+        Self::Item: [const] Destruct,
+    {
+        self.inner.len()
     }
 
     #[inline]
-    fn last(mut self) -> Option<Self::Item> {
+    fn last(mut self) -> Option<Self::Item>
+    where
+        Self: Sized + [const] Destruct,
+        Self::Item: [const] Destruct,
+    {
         self.next_back()
     }
 
+    // FIXME(const_iter): `Iterator::advance_by` is `#[rustc_non_const_trait_method]`.
     #[inline]
+    #[rustc_do_not_const_check]
     fn advance_by(&mut self, n: usize) -> Result<(), NonZero<usize>> {
         self.unsize_mut().advance_by(n)
     }
@@ -295,7 +309,8 @@ impl<T, const N: usize> Iterator for IntoIter<T, N> {
 }
 
 #[stable(feature = "array_value_iter_impls", since = "1.40.0")]
-impl<T, const N: usize> DoubleEndedIterator for IntoIter<T, N> {
+#[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+const impl<T, const N: usize> DoubleEndedIterator for IntoIter<T, N> {
     #[inline]
     fn next_back(&mut self) -> Option<Self::Item> {
         self.unsize_mut().next_back()
@@ -304,7 +319,8 @@ impl<T, const N: usize> DoubleEndedIterator for IntoIter<T, N> {
     #[inline]
     fn rfold<Acc, Fold>(mut self, init: Acc, rfold: Fold) -> Acc
     where
-        Fold: FnMut(Acc, Self::Item) -> Acc,
+        Self: Sized + [const] Destruct,
+        Fold: [const] FnMut(Acc, Self::Item) -> Acc + [const] Destruct,
     {
         self.unsize_mut().rfold(init, rfold)
     }
@@ -313,19 +329,22 @@ impl<T, const N: usize> DoubleEndedIterator for IntoIter<T, N> {
     fn try_rfold<B, F, R>(&mut self, init: B, f: F) -> R
     where
         Self: Sized,
-        F: FnMut(B, Self::Item) -> R,
-        R: Try<Output = B>,
+        F: [const] FnMut(B, Self::Item) -> R + [const] Destruct,
+        R: [const] Try<Output = B>,
     {
         self.unsize_mut().try_rfold(init, f)
     }
 
+    // FIXME(const_iter): `DoubleEndedIterator::advance_back_by` is `#[rustc_non_const_trait_method]`.
     #[inline]
+    #[rustc_do_not_const_check]
     fn advance_back_by(&mut self, n: usize) -> Result<(), NonZero<usize>> {
         self.unsize_mut().advance_back_by(n)
     }
 }
 
 #[stable(feature = "array_value_iter_impls", since = "1.40.0")]
+#[rustc_const_unstable(feature = "const_iter", issue = "92476")]
 // Even though all the Drop logic could be completely handled by
 // PolymorphicIter, this impl still serves two purposes:
 // - Drop has been part of the public API, so we can't remove it
@@ -333,7 +352,7 @@ impl<T, const N: usize> DoubleEndedIterator for IntoIter<T, N> {
 //   for !Drop types and ends up as dead code in the final binary.
 //   Branching on needs_drop higher in the call-tree allows it to be
 //   removed by earlier optimization passes.
-impl<T, const N: usize> Drop for IntoIter<T, N> {
+const impl<T: [const] Destruct, const N: usize> Drop for IntoIter<T, N> {
     #[inline]
     fn drop(&mut self) {
         if crate::mem::needs_drop::<T>() {
@@ -363,7 +382,8 @@ impl<T, const N: usize> FusedIterator for IntoIter<T, N> {}
 // This range is decremented in length in either `next` or `next_back`. It is
 // always decremented by 1 in those methods, but only if `Some(_)` is returned.
 #[stable(feature = "array_value_iter_impls", since = "1.40.0")]
-unsafe impl<T, const N: usize> TrustedLen for IntoIter<T, N> {}
+#[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+const unsafe impl<T, const N: usize> TrustedLen for IntoIter<T, N> {}
 
 #[doc(hidden)]
 #[unstable(issue = "none", feature = "std_internals")]

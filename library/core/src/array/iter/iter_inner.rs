@@ -1,25 +1,28 @@
 //! Defines the `IntoIter` owned iterator for arrays.
 
 use crate::clone::TrivialClone;
+use crate::marker::Destruct;
 use crate::mem::MaybeUninit;
 use crate::num::NonZero;
 use crate::ops::{IndexRange, NeverShortCircuit, Try};
 use crate::{fmt, iter, ptr};
 
 #[allow(private_bounds)]
-trait PartialDrop {
+const trait PartialDrop {
     /// # Safety
     /// `self[alive]` are all initialized before the call,
     /// then are never used (without reinitializing them) after it.
     unsafe fn partial_drop(&mut self, alive: IndexRange);
 }
-impl<T> PartialDrop for [MaybeUninit<T>] {
+#[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+const impl<T: [const] Destruct> PartialDrop for [MaybeUninit<T>] {
     unsafe fn partial_drop(&mut self, alive: IndexRange) {
         // SAFETY: We know that all elements within `alive` are properly initialized.
         unsafe { self.get_unchecked_mut(alive).assume_init_drop() }
     }
 }
-impl<T, const N: usize> PartialDrop for [MaybeUninit<T>; N] {
+#[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+const impl<T: [const] Destruct, const N: usize> PartialDrop for [MaybeUninit<T>; N] {
     unsafe fn partial_drop(&mut self, alive: IndexRange) {
         let slice: &mut [MaybeUninit<T>] = self;
         // SAFETY: Initialized elements in the array are also initialized in the slice.
@@ -71,9 +74,10 @@ where
 }
 
 #[allow(private_bounds)]
-impl<DATA: ?Sized> Drop for PolymorphicIter<DATA>
+#[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+const impl<DATA: ?Sized + [const] Destruct> Drop for PolymorphicIter<DATA>
 where
-    DATA: PartialDrop,
+    DATA: [const] PartialDrop,
 {
     #[inline]
     fn drop(&mut self) {
@@ -203,25 +207,30 @@ impl<T: fmt::Debug> fmt::Debug for PolymorphicIter<[MaybeUninit<T>]> {
 /// things like `try_fold` that require `Self: Sized` (which we're not).
 impl<T> PolymorphicIter<[MaybeUninit<T>]> {
     #[inline]
-    pub(super) fn next(&mut self) -> Option<T> {
+    #[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+    pub(super) const fn next(&mut self) -> Option<T> {
         // Get the next index from the front.
         //
         // Increasing `alive.start` by 1 maintains the invariant regarding
         // `alive`. However, due to this change, for a short time, the alive
         // zone is not `data[alive]` anymore, but `data[idx..alive.end]`.
-        self.alive.next().map(|idx| {
-            // Read the element from the array.
-            // SAFETY: `idx` is an index into the former "alive" region of the
-            // array. Reading this element means that `data[idx]` is regarded as
-            // dead now (i.e. do not touch). As `idx` was the start of the
-            // alive-zone, the alive zone is now `data[alive]` again, restoring
-            // all invariants.
-            unsafe { self.data.get_unchecked(idx).assume_init_read() }
-        })
+        match self.alive.next() {
+            Some(idx) => {
+                // Read the element from the array.
+                // SAFETY: `idx` is an index into the former "alive" region of the
+                // array. Reading this element means that `data[idx]` is regarded as
+                // dead now (i.e. do not touch). As `idx` was the start of the
+                // alive-zone, the alive zone is now `data[alive]` again, restoring
+                // all invariants.
+                Some(unsafe { self.data.get_unchecked(idx).assume_init_read() })
+            }
+            None => None,
+        }
     }
 
     #[inline]
-    pub(super) fn size_hint(&self) -> (usize, Option<usize>) {
+    #[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+    pub(super) const fn size_hint(&self) -> (usize, Option<usize>) {
         let len = self.len();
         (len, Some(len))
     }
@@ -243,21 +252,27 @@ impl<T> PolymorphicIter<[MaybeUninit<T>]> {
     }
 
     #[inline]
-    pub(super) fn fold<B>(&mut self, init: B, f: impl FnMut(B, T) -> B) -> B {
+    #[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+    pub(super) const fn fold<B>(
+        &mut self,
+        init: B,
+        f: impl [const] FnMut(B, T) -> B + [const] Destruct,
+    ) -> B {
         self.try_fold(init, NeverShortCircuit::wrap_mut_2(f)).0
     }
 
     #[inline]
-    pub(super) fn try_fold<B, F, R>(&mut self, init: B, mut f: F) -> R
+    #[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+    pub(super) const fn try_fold<B, F, R>(&mut self, init: B, mut f: F) -> R
     where
-        F: FnMut(B, T) -> R,
-        R: Try<Output = B>,
+        F: [const] FnMut(B, T) -> R + [const] Destruct,
+        R: [const] Try<Output = B>,
     {
         // `alive` is an `IndexRange`, not an arbitrary iterator, so we can
         // trust that its `try_fold` isn't going to do something weird like
         // call the fold-er multiple times for the same index.
         let data = &mut self.data;
-        self.alive.try_fold(init, move |accum, idx| {
+        self.alive.try_fold(init, const move |accum, idx| {
             // SAFETY: `idx` has been removed from the alive range, so we're not
             // going to drop it (even if `f` panics) and thus its ok to give
             // out ownership of that item to `f` to handle.
@@ -267,21 +282,25 @@ impl<T> PolymorphicIter<[MaybeUninit<T>]> {
     }
 
     #[inline]
-    pub(super) fn next_back(&mut self) -> Option<T> {
+    #[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+    pub(super) const fn next_back(&mut self) -> Option<T> {
         // Get the next index from the back.
         //
         // Decreasing `alive.end` by 1 maintains the invariant regarding
         // `alive`. However, due to this change, for a short time, the alive
         // zone is not `data[alive]` anymore, but `data[alive.start..=idx]`.
-        self.alive.next_back().map(|idx| {
-            // Read the element from the array.
-            // SAFETY: `idx` is an index into the former "alive" region of the
-            // array. Reading this element means that `data[idx]` is regarded as
-            // dead now (i.e. do not touch). As `idx` was the end of the
-            // alive-zone, the alive zone is now `data[alive]` again, restoring
-            // all invariants.
-            unsafe { self.data.get_unchecked(idx).assume_init_read() }
-        })
+        match self.alive.next_back() {
+            Some(idx) => {
+                // Read the element from the array.
+                // SAFETY: `idx` is an index into the former "alive" region of the
+                // array. Reading this element means that `data[idx]` is regarded as
+                // dead now (i.e. do not touch). As `idx` was the end of the
+                // alive-zone, the alive zone is now `data[alive]` again, restoring
+                // all invariants.
+                Some(unsafe { self.data.get_unchecked(idx).assume_init_read() })
+            }
+            None => None,
+        }
     }
 
     #[inline]
@@ -301,21 +320,27 @@ impl<T> PolymorphicIter<[MaybeUninit<T>]> {
     }
 
     #[inline]
-    pub(super) fn rfold<B>(&mut self, init: B, f: impl FnMut(B, T) -> B) -> B {
+    #[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+    pub(super) const fn rfold<B>(
+        &mut self,
+        init: B,
+        f: impl [const] FnMut(B, T) -> B + [const] Destruct,
+    ) -> B {
         self.try_rfold(init, NeverShortCircuit::wrap_mut_2(f)).0
     }
 
     #[inline]
-    pub(super) fn try_rfold<B, F, R>(&mut self, init: B, mut f: F) -> R
+    #[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+    pub(super) const fn try_rfold<B, F, R>(&mut self, init: B, mut f: F) -> R
     where
-        F: FnMut(B, T) -> R,
-        R: Try<Output = B>,
+        F: [const] FnMut(B, T) -> R + [const] Destruct,
+        R: [const] Try<Output = B>,
     {
         // `alive` is an `IndexRange`, not an arbitrary iterator, so we can
         // trust that its `try_rfold` isn't going to do something weird like
         // call the fold-er multiple times for the same index.
         let data = &mut self.data;
-        self.alive.try_rfold(init, move |accum, idx| {
+        self.alive.try_rfold(init, const move |accum, idx| {
             // SAFETY: `idx` has been removed from the alive range, so we're not
             // going to drop it (even if `f` panics) and thus its ok to give
             // out ownership of that item to `f` to handle.

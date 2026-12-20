@@ -1,0 +1,67 @@
+error[E0015]: cannot call non-const method `<std::array::IntoIter<i32, 3> as Iterator>::advance_by` in constants
+  --> $DIR/const-for-array-non-const-methods.rs:6:16
+   |
+LL |     let _ = it.advance_by(1);
+   |                ^^^^^^^^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const method `<std::array::IntoIter<i32, 3> as DoubleEndedIterator>::advance_back_by` in constants
+  --> $DIR/const-for-array-non-const-methods.rs:8:16
+   |
+LL |     let _ = it.advance_back_by(1);
+   |                ^^^^^^^^^^^^^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const method `<std::array::IntoIter<i32, 3> as Iterator>::nth` in constants
+  --> $DIR/const-for-array-non-const-methods.rs:10:16
+   |
+LL |     let _ = it.nth(1);
+   |                ^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const method `<std::array::IntoIter<i32, 3> as DoubleEndedIterator>::nth_back` in constants
+  --> $DIR/const-for-array-non-const-methods.rs:12:16
+   |
+LL |     let _ = it.nth_back(1);
+   |                ^^^^^^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const method `<std::array::IntoIter<i32, 3> as Iterator>::any::<{closure@$DIR/const-for-array-non-const-methods.rs:14:20: 14:23}>` in constants
+  --> $DIR/const-for-array-non-const-methods.rs:14:16
+   |
+LL |     let _ = it.any(|x| x == 2);
+   |                ^^^^^^^^^^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const method `<std::array::IntoIter<i32, 3> as Iterator>::find::<{closure@$DIR/const-for-array-non-const-methods.rs:16:21: 16:25}>` in constants
+  --> $DIR/const-for-array-non-const-methods.rs:16:16
+   |
+LL |     let _ = it.find(|&x| x == 2);
+   |                ^^^^^^^^^^^^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const method `<std::array::IntoIter<i32, 3> as Iterator>::position::<{closure@$DIR/const-for-array-non-const-methods.rs:18:25: 18:28}>` in constants
+  --> $DIR/const-for-array-non-const-methods.rs:18:16
+   |
+LL |     let _ = it.position(|x| x == 2);
+   |                ^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const method `<std::array::IntoIter<i32, 3> as Iterator>::for_each::<{closure@$DIR/const-for-array-non-const-methods.rs:20:17: 20:20}>` in constants
+  --> $DIR/const-for-array-non-const-methods.rs:20:8
+   |
+LL |     it.for_each(|_| {});
+   |        ^^^^^^^^^^^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error: aborting due to 8 previous errors
+
+For more information about this error, try `rustc --explain E0015`.

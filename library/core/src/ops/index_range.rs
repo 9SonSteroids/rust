@@ -1,4 +1,5 @@
 use crate::iter::{FusedIterator, TrustedLen};
+use crate::marker::Destruct;
 use crate::num::NonZero;
 use crate::ops::{NeverShortCircuit, Try};
 use crate::ub_checks;
@@ -123,12 +124,13 @@ impl IndexRange {
     }
 }
 
-impl Iterator for IndexRange {
+#[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+const impl Iterator for IndexRange {
     type Item = usize;
 
     #[inline]
     fn next(&mut self) -> Option<usize> {
-        if self.len() > 0 {
+        if IndexRange::len(self) > 0 {
             // SAFETY: We just checked that the range is non-empty
             unsafe { Some(self.next_unchecked()) }
         } else {
@@ -142,14 +144,20 @@ impl Iterator for IndexRange {
         (len, Some(len))
     }
 
+    // FIXME(const_iter): `Iterator::advance_by` is `#[rustc_non_const_trait_method]`.
     #[inline]
+    #[rustc_do_not_const_check]
     fn advance_by(&mut self, n: usize) -> Result<(), NonZero<usize>> {
         let taken = self.take_prefix(n);
         NonZero::new(n - taken.len()).map_or(Ok(()), Err)
     }
 
     #[inline]
-    fn fold<B, F: FnMut(B, usize) -> B>(mut self, init: B, f: F) -> B {
+    fn fold<B, F>(mut self, init: B, f: F) -> B
+    where
+        Self: Sized + [const] Destruct,
+        F: [const] FnMut(B, usize) -> B + [const] Destruct,
+    {
         self.try_fold(init, NeverShortCircuit::wrap_mut_2(f)).0
     }
 
@@ -157,8 +165,8 @@ impl Iterator for IndexRange {
     fn try_fold<B, F, R>(&mut self, mut accum: B, mut f: F) -> R
     where
         Self: Sized,
-        F: FnMut(B, Self::Item) -> R,
-        R: Try<Output = B>,
+        F: [const] FnMut(B, Self::Item) -> R + [const] Destruct,
+        R: [const] Try<Output = B>,
     {
         // `Range` needs to check `start < end`, but thanks to our type invariant
         // we can loop on the stricter `start != end`.
@@ -173,10 +181,11 @@ impl Iterator for IndexRange {
     }
 }
 
-impl DoubleEndedIterator for IndexRange {
+#[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+const impl DoubleEndedIterator for IndexRange {
     #[inline]
     fn next_back(&mut self) -> Option<usize> {
-        if self.len() > 0 {
+        if IndexRange::len(self) > 0 {
             // SAFETY: We just checked that the range is non-empty
             unsafe { Some(self.next_back_unchecked()) }
         } else {
@@ -184,14 +193,20 @@ impl DoubleEndedIterator for IndexRange {
         }
     }
 
+    // FIXME(const_iter): `DoubleEndedIterator::advance_back_by` is `#[rustc_non_const_trait_method]`.
     #[inline]
+    #[rustc_do_not_const_check]
     fn advance_back_by(&mut self, n: usize) -> Result<(), NonZero<usize>> {
         let taken = self.take_suffix(n);
         NonZero::new(n - taken.len()).map_or(Ok(()), Err)
     }
 
     #[inline]
-    fn rfold<B, F: FnMut(B, usize) -> B>(mut self, init: B, f: F) -> B {
+    fn rfold<B, F>(mut self, init: B, f: F) -> B
+    where
+        Self: Sized + [const] Destruct,
+        F: [const] FnMut(B, usize) -> B + [const] Destruct,
+    {
         self.try_rfold(init, NeverShortCircuit::wrap_mut_2(f)).0
     }
 
@@ -199,8 +214,8 @@ impl DoubleEndedIterator for IndexRange {
     fn try_rfold<B, F, R>(&mut self, mut accum: B, mut f: F) -> R
     where
         Self: Sized,
-        F: FnMut(B, Self::Item) -> R,
-        R: Try<Output = B>,
+        F: [const] FnMut(B, Self::Item) -> R + [const] Destruct,
+        R: [const] Try<Output = B>,
     {
         // `Range` needs to check `start < end`, but thanks to our type invariant
         // we can loop on the stricter `start != end`.
@@ -223,6 +238,7 @@ impl ExactSizeIterator for IndexRange {
 }
 
 // SAFETY: Because we only deal in `usize`, our `len` is always perfect.
-unsafe impl TrustedLen for IndexRange {}
+#[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+const unsafe impl TrustedLen for IndexRange {}
 
 impl FusedIterator for IndexRange {}
