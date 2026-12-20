@@ -20,6 +20,7 @@ fn reverse_loop(_1: &[T], _2: impl Fn(&T)) -> () {
         scope 18 (inlined <Rev<std::slice::Iter<'_, T>> as Iterator>::next) {
             scope 19 (inlined <std::slice::Iter<'_, T> as DoubleEndedIterator>::next_back) {
                 let mut _15: *const T;
+                let mut _17: std::ptr::NonNull<T>;
                 let mut _20: bool;
                 let mut _21: *const T;
                 let _34: &T;
@@ -29,24 +30,27 @@ fn reverse_loop(_1: &[T], _2: impl Fn(&T)) -> () {
                     scope 21 {
                     }
                     scope 22 {
-                        scope 25 (inlined <NonNull<T> as PartialEq>::eq) {
-                            let mut _17: std::ptr::NonNull<T>;
-                            let mut _18: *mut T;
-                            let mut _19: *mut T;
-                            scope 26 (inlined NonNull::<T>::as_ptr) {
-                            }
-                            scope 27 (inlined NonNull::<T>::as_ptr) {
+                        scope 25 (inlined core::slice::iter::macros::ptr_eq_in_slice::<T>) {
+                            scope 26 (inlined core::slice::iter::macros::ptr_eq_in_slice::runtime::<T>) {
+                                scope 27 (inlined <NonNull<T> as PartialEq>::eq) {
+                                    let mut _18: *mut T;
+                                    let mut _19: *mut T;
+                                    scope 28 (inlined NonNull::<T>::as_ptr) {
+                                    }
+                                    scope 29 (inlined NonNull::<T>::as_ptr) {
+                                    }
+                                }
                             }
                         }
                     }
-                    scope 23 (inlined std::ptr::const_ptr::<impl *const T>::addr) {
-                        scope 24 (inlined std::ptr::const_ptr::<impl *const T>::cast::<()>) {
+                    scope 23 (inlined core::slice::iter::macros::zst_len::<T>) {
+                        scope 24 {
                         }
                     }
                 }
-                scope 28 (inlined std::slice::Iter::<'_, T>::next_back_unchecked) {
+                scope 30 (inlined std::slice::Iter::<'_, T>::next_back_unchecked) {
                     let _28: std::ptr::NonNull<T>;
-                    scope 29 (inlined std::slice::Iter::<'_, T>::pre_dec_end) {
+                    scope 31 (inlined std::slice::Iter::<'_, T>::pre_dec_end) {
                         let mut _23: *mut *const T;
                         let mut _24: *mut std::ptr::NonNull<T>;
                         let mut _25: std::ptr::NonNull<T>;
@@ -54,36 +58,36 @@ fn reverse_loop(_1: &[T], _2: impl Fn(&T)) -> () {
                         let mut _30: *mut usize;
                         let mut _31: usize;
                         let mut _32: usize;
-                        scope 30 {
-                            scope 31 {
+                        scope 32 {
+                            scope 33 {
                             }
-                            scope 32 {
-                                scope 35 (inlined NonNull::<T>::sub) {
-                                    scope 36 (inlined #[track_caller] core::num::<impl isize>::unchecked_neg) {
-                                        scope 37 (inlined core::ub_checks::check_language_ub) {
-                                            scope 38 (inlined core::ub_checks::check_language_ub::runtime) {
+                            scope 34 {
+                                scope 37 (inlined NonNull::<T>::sub) {
+                                    scope 38 (inlined #[track_caller] core::num::<impl isize>::unchecked_neg) {
+                                        scope 39 (inlined core::ub_checks::check_language_ub) {
+                                            scope 40 (inlined core::ub_checks::check_language_ub::runtime) {
                                             }
                                         }
                                     }
-                                    scope 39 (inlined NonNull::<T>::offset) {
+                                    scope 41 (inlined NonNull::<T>::offset) {
                                         let mut _26: *mut T;
                                         let mut _27: *mut T;
-                                        scope 40 (inlined NonNull::<T>::as_ptr) {
+                                        scope 42 (inlined NonNull::<T>::as_ptr) {
                                         }
                                     }
                                 }
                             }
-                            scope 33 (inlined std::ptr::mut_ptr::<impl *mut *const T>::cast::<usize>) {
+                            scope 35 (inlined std::ptr::mut_ptr::<impl *mut *const T>::cast::<usize>) {
                             }
-                            scope 34 (inlined std::ptr::mut_ptr::<impl *mut *const T>::cast::<NonNull<T>>) {
+                            scope 36 (inlined std::ptr::mut_ptr::<impl *mut *const T>::cast::<NonNull<T>>) {
                             }
                         }
                     }
-                    scope 41 (inlined NonNull::<T>::as_ref::<'_>) {
+                    scope 43 (inlined NonNull::<T>::as_ref::<'_>) {
                         let _33: *const T;
-                        scope 42 (inlined NonNull::<T>::as_ptr) {
+                        scope 44 (inlined NonNull::<T>::as_ptr) {
                         }
-                        scope 43 (inlined std::ptr::mut_ptr::<impl *mut T>::cast_const) {
+                        scope 45 (inlined std::ptr::mut_ptr::<impl *mut T>::cast_const) {
                         }
                     }
                 }
@@ -192,16 +196,16 @@ fn reverse_loop(_1: &[T], _2: impl Fn(&T)) -> () {
         _15 = copy ((_14.0: std::slice::Iter<'_, T>).1: *const T);
         _16 = copy _15 as std::ptr::NonNull<T> (Transmute);
         StorageDead(_15);
-        StorageLive(_18);
         StorageLive(_17);
         _17 = copy ((_14.0: std::slice::Iter<'_, T>).0: std::ptr::NonNull<T>);
+        StorageLive(_18);
         _18 = copy _17 as *mut T (Transmute);
-        StorageDead(_17);
         StorageLive(_19);
         _19 = copy _16 as *mut T (Transmute);
         _20 = Eq(copy _18, copy _19);
         StorageDead(_19);
         StorageDead(_18);
+        StorageDead(_17);
         StorageDead(_16);
         goto -> bb7;
     }

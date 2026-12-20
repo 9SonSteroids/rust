@@ -6,7 +6,7 @@ mod macros;
 use super::{from_raw_parts, from_raw_parts_mut};
 use crate::hint::assert_unchecked;
 use crate::iter::{FusedIterator, TrustedLen, TrustedRandomAccess, TrustedRandomAccessNoCoerce};
-use crate::marker::PhantomData;
+use crate::marker::{Destruct, PhantomData};
 use crate::mem::{self, SizedTypeProperties};
 use crate::num::NonZero;
 use crate::ptr::{NonNull, without_provenance, without_provenance_mut};
@@ -16,7 +16,8 @@ use crate::{cmp, fmt};
 impl<T> !Iterator for [T] {}
 
 #[stable(feature = "rust1", since = "1.0.0")]
-impl<'a, T> IntoIterator for &'a [T] {
+#[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+const impl<'a, T> IntoIterator for &'a [T] {
     type Item = &'a T;
     type IntoIter = Iter<'a, T>;
 
@@ -26,7 +27,8 @@ impl<'a, T> IntoIterator for &'a [T] {
 }
 
 #[stable(feature = "rust1", since = "1.0.0")]
-impl<'a, T> IntoIterator for &'a mut [T] {
+#[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+const impl<'a, T> IntoIterator for &'a mut [T] {
     type Item = &'a mut T;
     type IntoIter = IterMut<'a, T>;
 
@@ -140,10 +142,21 @@ impl<'a, T> Iter<'a, T> {
 iterator! {struct Iter -> *const T, &'a T, const, {/* no mut */}, as_ref, each_ref, {
     fn is_sorted_by<F>(self, mut compare: F) -> bool
     where
-        Self: Sized,
-        F: FnMut(&Self::Item, &Self::Item) -> bool,
+        Self: Sized + [const] Destruct,
+        Self::Item: [const] Destruct,
+        F: [const] FnMut(&Self::Item, &Self::Item) -> bool + [const] Destruct,
     {
-        self.as_slice().is_sorted_by(|a, b| compare(&a, &b))
+        let mut slice = self.make_slice();
+        while let [a, rest @ ..] = slice {
+            let [b, ..] = rest else {
+                break;
+            };
+            if !compare(&a, &b) {
+                return false;
+            }
+            slice = rest;
+        }
+        true
     }
 }}
 

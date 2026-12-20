@@ -43,7 +43,7 @@ fn enumerated_loop(_1: &[T], _2: impl Fn(usize, &T)) -> () {
             scope 26 (inlined <std::slice::Iter<'_, T> as Iterator>::next) {
                 let mut _8: std::ptr::NonNull<T>;
                 let _13: std::ptr::NonNull<T>;
-                let _15: std::ptr::NonNull<T>;
+                let mut _15: std::ptr::NonNull<T>;
                 let mut _18: bool;
                 let mut _21: usize;
                 let _23: &T;
@@ -61,28 +61,32 @@ fn enumerated_loop(_1: &[T], _2: impl Fn(usize, &T)) -> () {
                             scope 35 (inlined std::ptr::without_provenance_mut::<T>) {
                             }
                         }
-                        scope 30 (inlined std::ptr::const_ptr::<impl *const T>::addr) {
-                            scope 31 (inlined std::ptr::const_ptr::<impl *const T>::cast::<()>) {
+                        scope 30 (inlined core::slice::iter::macros::zst_len::<T>) {
+                            scope 31 {
                             }
                         }
-                        scope 36 (inlined <NonNull<T> as PartialEq>::eq) {
-                            let mut _16: *mut T;
-                            let mut _17: *mut T;
-                            scope 37 (inlined NonNull::<T>::as_ptr) {
-                            }
-                            scope 38 (inlined NonNull::<T>::as_ptr) {
+                        scope 36 (inlined core::slice::iter::macros::ptr_eq_in_slice::<T>) {
+                            scope 37 (inlined core::slice::iter::macros::ptr_eq_in_slice::runtime::<T>) {
+                                scope 38 (inlined <NonNull<T> as PartialEq>::eq) {
+                                    let mut _16: *mut T;
+                                    let mut _17: *mut T;
+                                    scope 39 (inlined NonNull::<T>::as_ptr) {
+                                    }
+                                    scope 40 (inlined NonNull::<T>::as_ptr) {
+                                    }
+                                }
                             }
                         }
-                        scope 39 (inlined NonNull::<T>::add) {
+                        scope 41 (inlined NonNull::<T>::add) {
                             let mut _19: *mut T;
-                            scope 40 (inlined NonNull::<T>::as_ptr) {
-                            }
-                        }
-                        scope 41 (inlined NonNull::<T>::as_ref::<'_>) {
-                            let _22: *const T;
                             scope 42 (inlined NonNull::<T>::as_ptr) {
                             }
-                            scope 43 (inlined std::ptr::mut_ptr::<impl *mut T>::cast_const) {
+                        }
+                        scope 43 (inlined NonNull::<T>::as_ref::<'_>) {
+                            let _22: *const T;
+                            scope 44 (inlined NonNull::<T>::as_ptr) {
+                            }
+                            scope 45 (inlined std::ptr::mut_ptr::<impl *mut T>::cast_const) {
                             }
                         }
                     }

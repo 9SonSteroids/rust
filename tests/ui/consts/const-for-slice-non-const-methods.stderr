@@ -1,0 +1,115 @@
+error[E0015]: cannot call non-const method `<std::slice::Iter<'_, i32> as Iterator>::nth` in constants
+  --> $DIR/const-for-slice-non-const-methods.rs:5:16
+   |
+LL |     let _ = it.nth(1);
+   |                ^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const method `<std::slice::Iter<'_, i32> as Iterator>::advance_by` in constants
+  --> $DIR/const-for-slice-non-const-methods.rs:7:16
+   |
+LL |     let _ = it.advance_by(1);
+   |                ^^^^^^^^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const method `<std::slice::Iter<'_, i32> as DoubleEndedIterator>::nth_back` in constants
+  --> $DIR/const-for-slice-non-const-methods.rs:9:16
+   |
+LL |     let _ = it.nth_back(1);
+   |                ^^^^^^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const method `<std::slice::Iter<'_, i32> as DoubleEndedIterator>::advance_back_by` in constants
+  --> $DIR/const-for-slice-non-const-methods.rs:11:16
+   |
+LL |     let _ = it.advance_back_by(1);
+   |                ^^^^^^^^^^^^^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const method `<std::slice::Iter<'_, i32> as Iterator>::any::<{closure@$DIR/const-for-slice-non-const-methods.rs:13:20: 13:24}>` in constants
+  --> $DIR/const-for-slice-non-const-methods.rs:13:16
+   |
+LL |     let _ = it.any(|&x| x == 2);
+   |                ^^^^^^^^^^^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const method `<std::slice::Iter<'_, i32> as Iterator>::find::<{closure@$DIR/const-for-slice-non-const-methods.rs:15:21: 15:26}>` in constants
+  --> $DIR/const-for-slice-non-const-methods.rs:15:16
+   |
+LL |     let _ = it.find(|&&x| x == 2);
+   |                ^^^^^^^^^^^^^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const method `<std::slice::Iter<'_, i32> as Iterator>::find_map::<i32, {closure@$DIR/const-for-slice-non-const-methods.rs:17:25: 17:29}>` in constants
+  --> $DIR/const-for-slice-non-const-methods.rs:17:16
+   |
+LL |     let _ = it.find_map(|&x| Some(x));
+   |                ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const method `<std::slice::Iter<'_, i32> as Iterator>::position::<{closure@$DIR/const-for-slice-non-const-methods.rs:19:25: 19:29}>` in constants
+  --> $DIR/const-for-slice-non-const-methods.rs:19:16
+   |
+LL |     let _ = it.position(|&x| x == 2);
+   |                ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const method `<std::slice::Iter<'_, i32> as Iterator>::rposition::<{closure@$DIR/const-for-slice-non-const-methods.rs:21:26: 21:30}>` in constants
+  --> $DIR/const-for-slice-non-const-methods.rs:21:16
+   |
+LL |     let _ = it.rposition(|&x| x == 2);
+   |                ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const method `<std::slice::Iter<'_, i32> as Iterator>::for_each::<{closure@$DIR/const-for-slice-non-const-methods.rs:23:17: 23:20}>` in constants
+  --> $DIR/const-for-slice-non-const-methods.rs:23:8
+   |
+LL |     it.for_each(|_| {});
+   |        ^^^^^^^^^^^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const method `<std::slice::IterMut<'_, i32> as Iterator>::nth` in constants
+  --> $DIR/const-for-slice-non-const-methods.rs:28:17
+   |
+LL |     let _ = mit.nth(1);
+   |                 ^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const method `<std::slice::IterMut<'_, i32> as Iterator>::advance_by` in constants
+  --> $DIR/const-for-slice-non-const-methods.rs:30:17
+   |
+LL |     let _ = mit.advance_by(1);
+   |                 ^^^^^^^^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const method `<std::slice::IterMut<'_, i32> as DoubleEndedIterator>::nth_back` in constants
+  --> $DIR/const-for-slice-non-const-methods.rs:32:17
+   |
+LL |     let _ = mit.nth_back(1);
+   |                 ^^^^^^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const method `<std::slice::IterMut<'_, i32> as DoubleEndedIterator>::advance_back_by` in constants
+  --> $DIR/const-for-slice-non-const-methods.rs:34:17
+   |
+LL |     let _ = mit.advance_back_by(1);
+   |                 ^^^^^^^^^^^^^^^^^^
+   |
+   = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error: aborting due to 14 previous errors
+
+For more information about this error, try `rustc --explain E0015`.

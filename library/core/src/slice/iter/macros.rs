@@ -1,5 +1,43 @@
 //! Macros used by iterators of slice.
 
+use crate::mem;
+use crate::ptr::NonNull;
+
+/// Extracts the remaining length stored in `end_or_len` for a ZST slice iterator.
+///
+/// # Safety
+///
+/// `T` must be a ZST and `end_or_len` must be a provenance-free pointer created
+/// from a `usize` length via `without_provenance` / `without_provenance_mut`.
+#[inline(always)]
+pub(super) const unsafe fn zst_len<T>(end_or_len: *const T) -> usize {
+    #[expect(ptr_to_integer_transmute_in_consts)]
+    // SAFETY: guaranteed by caller (`end_or_len` has no provenance).
+    unsafe {
+        mem::transmute::<*const T, usize>(end_or_len)
+    }
+}
+
+/// Checks whether two non-null pointers into the same slice allocation are equal.
+///
+/// # Safety
+///
+/// `T` must not be a ZST, and `ptr` and `end` must be derived from the same
+/// allocated object, properly aligned for `T`, with `ptr <= end`.
+#[inline(always)]
+#[rustc_allow_const_fn_unstable(const_eval_select)]
+pub(super) const unsafe fn ptr_eq_in_slice<T>(ptr: NonNull<T>, end: NonNull<T>) -> bool {
+    crate::intrinsics::const_eval_select!(
+        @capture[T] { ptr: NonNull<T>, end: NonNull<T> } -> bool:
+        if const {
+            // SAFETY: guaranteed by caller.
+            unsafe { end.offset_from_unsigned(ptr) == 0 }
+        } else {
+            ptr == end
+        }
+    )
+}
+
 /// Convenience & performance macro for consuming the `end_or_len` field, by
 /// giving a `(&mut) usize` or `(&mut) NonNull<T>` depending whether `T` is
 /// or is not a ZST respectively.
@@ -26,7 +64,8 @@ macro_rules! if_zst {
         #![allow(unused_unsafe)] // we're sometimes used within an unsafe block
 
         if T::IS_ZST {
-            let $len = $this.end_or_len.addr();
+            // SAFETY: for ZSTs, the pointer is storing a provenance-free length.
+            let $len = unsafe { self::macros::zst_len($this.end_or_len) };
             $zst_body
         } else {
             // SAFETY: for non-ZSTs, the type invariant ensures it cannot be null
@@ -41,7 +80,9 @@ macro_rules! is_empty {
     ($self: ident) => {
         if_zst!($self,
             len => len == 0,
-            end => $self.ptr == end,
+            // SAFETY: by the type invariant, `self.ptr` and `end` are in the same
+            // slice allocation, properly aligned, and `self.ptr <= end`.
+            end => unsafe { self::macros::ptr_eq_in_slice($self.ptr, end) },
         )
     };
 }
@@ -78,7 +119,7 @@ macro_rules! iterator {
             ///
             /// The iterator must not be empty
             #[inline]
-            unsafe fn next_back_unchecked(&mut self) -> $elem {
+            const unsafe fn next_back_unchecked(&mut self) -> $elem {
                 // SAFETY: the caller promised it's not empty, so
                 // the offsetting is in-bounds and there's an element to return.
                 unsafe { self.pre_dec_end(1).$into_ref() }
@@ -86,7 +127,7 @@ macro_rules! iterator {
 
             // Helper function for creating a slice from the iterator.
             #[inline(always)]
-            fn make_slice(&self) -> &'a [T] {
+            const fn make_slice(&self) -> &'a [T] {
                 // SAFETY: the iterator was created from a slice with pointer
                 // `self.ptr` and length `len!(self)`. This guarantees that all
                 // the prerequisites for `from_raw_parts` are fulfilled.
@@ -97,7 +138,7 @@ macro_rules! iterator {
             // returning the old start.
             // Unsafe because the offset must not exceed `self.len()`.
             #[inline(always)]
-            unsafe fn post_inc_start(&mut self, offset: usize) -> NonNull<T> {
+            const unsafe fn post_inc_start(&mut self, offset: usize) -> NonNull<T> {
                 let old = self.ptr;
 
                 // SAFETY: the caller guarantees that `offset` doesn't exceed `self.len()`,
@@ -116,7 +157,7 @@ macro_rules! iterator {
             // returning the new end.
             // Unsafe because the offset must not exceed `self.len()`.
             #[inline(always)]
-            unsafe fn pre_dec_end(&mut self, offset: usize) -> NonNull<T> {
+            const unsafe fn pre_dec_end(&mut self, offset: usize) -> NonNull<T> {
                 if_zst!(mut self,
                     // SAFETY: By our precondition, `offset` can be at most the
                     // current length, so the subtraction can never overflow.
@@ -150,7 +191,8 @@ macro_rules! iterator {
         }
 
         #[stable(feature = "rust1", since = "1.0.0")]
-        impl<'a, T> Iterator for $name<'a, T> {
+        #[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+        const impl<'a, T> Iterator for $name<'a, T> {
             type Item = $elem;
 
             #[inline]
@@ -164,7 +206,7 @@ macro_rules! iterator {
                 // block breaks inlining this -- if you can fix that please do!)
                 unsafe {
                     if T::IS_ZST {
-                        let len = end_or_len.addr();
+                        let len = self::macros::zst_len(end_or_len);
                         if len == 0 {
                             return None;
                         }
@@ -177,7 +219,10 @@ macro_rules! iterator {
                         // SAFETY: by type invariant, the `end_or_len` field is always
                         // non-null for a non-ZST pointee.  (This transmute ensures we
                         // get `!nonnull` metadata on the load of the field.)
-                        if ptr == crate::intrinsics::transmute::<$ptr, NonNull<T>>(end_or_len) {
+                        if self::macros::ptr_eq_in_slice(
+                            ptr,
+                            crate::intrinsics::transmute::<$ptr, NonNull<T>>(end_or_len),
+                        ) {
                             return None;
                         }
                         // SAFETY: since it's not empty, per the check above, moving
@@ -220,7 +265,9 @@ macro_rules! iterator {
                 len!(self)
             }
 
+            // FIXME(const_iter): `Iterator::nth` is `#[rustc_non_const_trait_method]`.
             #[inline]
+            #[rustc_do_not_const_check]
             fn nth(&mut self, n: usize) -> Option<$elem> {
                 if n >= len!(self) {
                     // This iterator is now empty.
@@ -237,7 +284,9 @@ macro_rules! iterator {
                 }
             }
 
+            // FIXME(const_iter): `Iterator::advance_by` is `#[rustc_non_const_trait_method]`.
             #[inline]
+            #[rustc_do_not_const_check]
             fn advance_by(&mut self, n: usize) -> Result<(), NonZero<usize>> {
                 let advance = cmp::min(len!(self), n);
                 // SAFETY: By construction, `advance` does not exceed `self.len()`.
@@ -253,7 +302,8 @@ macro_rules! iterator {
             #[inline]
             fn fold<B, F>(self, init: B, mut f: F) -> B
                 where
-                    F: FnMut(B, Self::Item) -> B,
+                    Self: Sized + [const] Destruct,
+                    F: [const] FnMut(B, Self::Item) -> B + [const] Destruct,
             {
                 // this implementation consists of the following optimizations compared to the
                 // default implementation:
@@ -286,7 +336,9 @@ macro_rules! iterator {
             // We override the default implementation, which uses `try_fold`,
             // because this simple implementation generates less LLVM IR and is
             // faster to compile.
+            // FIXME(const_iter): `Iterator::for_each` is `#[rustc_non_const_trait_method]`.
             #[inline]
+            #[rustc_do_not_const_check]
             fn for_each<F>(mut self, mut f: F)
             where
                 Self: Sized,
@@ -304,7 +356,7 @@ macro_rules! iterator {
             fn all<F>(&mut self, mut f: F) -> bool
             where
                 Self: Sized,
-                F: FnMut(Self::Item) -> bool,
+                F: [const] FnMut(Self::Item) -> bool + [const] Destruct,
             {
                 while let Some(x) = self.next() {
                     if !f(x) {
@@ -317,7 +369,9 @@ macro_rules! iterator {
             // We override the default implementation, which uses `try_fold`,
             // because this simple implementation generates less LLVM IR and is
             // faster to compile.
+            // FIXME(const_iter): `Iterator::any` is `#[rustc_non_const_trait_method]`.
             #[inline]
+            #[rustc_do_not_const_check]
             fn any<F>(&mut self, mut f: F) -> bool
             where
                 Self: Sized,
@@ -334,7 +388,9 @@ macro_rules! iterator {
             // We override the default implementation, which uses `try_fold`,
             // because this simple implementation generates less LLVM IR and is
             // faster to compile.
+            // FIXME(const_iter): `Iterator::find` is `#[rustc_non_const_trait_method]`.
             #[inline]
+            #[rustc_do_not_const_check]
             fn find<P>(&mut self, mut predicate: P) -> Option<Self::Item>
             where
                 Self: Sized,
@@ -351,7 +407,9 @@ macro_rules! iterator {
             // We override the default implementation, which uses `try_fold`,
             // because this simple implementation generates less LLVM IR and is
             // faster to compile.
+            // FIXME(const_iter): `Iterator::find_map` is `#[rustc_non_const_trait_method]`.
             #[inline]
+            #[rustc_do_not_const_check]
             fn find_map<B, F>(&mut self, mut f: F) -> Option<B>
             where
                 Self: Sized,
@@ -368,7 +426,9 @@ macro_rules! iterator {
             // We override the default implementation, which uses `try_fold`,
             // because this simple implementation generates less LLVM IR and is
             // faster to compile. Also, the `assume` avoids a bounds check.
+            // FIXME(const_iter): `Iterator::position` is `#[rustc_non_const_trait_method]`.
             #[inline]
+            #[rustc_do_not_const_check]
             fn position<P>(&mut self, mut predicate: P) -> Option<usize> where
                 Self: Sized,
                 P: FnMut(Self::Item) -> bool,
@@ -390,7 +450,9 @@ macro_rules! iterator {
             // We override the default implementation, which uses `try_fold`,
             // because this simple implementation generates less LLVM IR and is
             // faster to compile. Also, the `assume` avoids a bounds check.
+            // FIXME(const_iter): `Iterator::rposition` is `#[rustc_non_const_trait_method]`.
             #[inline]
+            #[rustc_do_not_const_check]
             fn rposition<P>(&mut self, mut predicate: P) -> Option<usize> where
                 P: FnMut(Self::Item) -> bool,
                 Self: Sized + ExactSizeIterator + DoubleEndedIterator
@@ -428,7 +490,8 @@ macro_rules! iterator {
         }
 
         #[stable(feature = "rust1", since = "1.0.0")]
-        impl<'a, T> DoubleEndedIterator for $name<'a, T> {
+        #[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+        const impl<'a, T> DoubleEndedIterator for $name<'a, T> {
             #[inline]
             fn next_back(&mut self) -> Option<$elem> {
                 // could be implemented with slices, but this avoids bounds checks
@@ -444,7 +507,9 @@ macro_rules! iterator {
                 }
             }
 
+            // FIXME(const_iter): `DoubleEndedIterator::nth_back` is `#[rustc_non_const_trait_method]`.
             #[inline]
+            #[rustc_do_not_const_check]
             fn nth_back(&mut self, n: usize) -> Option<$elem> {
                 if n >= len!(self) {
                     // This iterator is now empty.
@@ -461,7 +526,9 @@ macro_rules! iterator {
                 }
             }
 
+            // FIXME(const_iter): `DoubleEndedIterator::advance_back_by` is `#[rustc_non_const_trait_method]`.
             #[inline]
+            #[rustc_do_not_const_check]
             fn advance_back_by(&mut self, n: usize) -> Result<(), NonZero<usize>> {
                 let advance = cmp::min(len!(self), n);
                 // SAFETY: By construction, `advance` does not exceed `self.len()`.
@@ -474,7 +541,8 @@ macro_rules! iterator {
         impl<T> FusedIterator for $name<'_, T> {}
 
         #[unstable(feature = "trusted_len", issue = "37572")]
-        unsafe impl<T> TrustedLen for $name<'_, T> {}
+        #[rustc_const_unstable(feature = "const_iter", issue = "92476")]
+        const unsafe impl<T> TrustedLen for $name<'_, T> {}
 
         #[stable(feature = "default_iters", since = "1.70.0")]
         impl<T> Default for $name<'_, T> {

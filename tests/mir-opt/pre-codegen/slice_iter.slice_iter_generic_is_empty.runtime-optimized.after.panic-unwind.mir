@@ -5,6 +5,7 @@ fn slice_iter_generic_is_empty(_1: &std::slice::Iter<'_, T>) -> bool {
     let mut _0: bool;
     scope 1 (inlined <std::slice::Iter<'_, T> as ExactSizeIterator>::is_empty) {
         let mut _2: *const T;
+        let mut _4: std::ptr::NonNull<T>;
         let mut _7: *const T;
         scope 2 {
             let _3: std::ptr::NonNull<T>;
@@ -12,18 +13,21 @@ fn slice_iter_generic_is_empty(_1: &std::slice::Iter<'_, T>) -> bool {
             scope 3 {
             }
             scope 4 {
-                scope 7 (inlined <NonNull<T> as PartialEq>::eq) {
-                    let mut _4: std::ptr::NonNull<T>;
-                    let mut _5: *mut T;
-                    let mut _6: *mut T;
-                    scope 8 (inlined NonNull::<T>::as_ptr) {
-                    }
-                    scope 9 (inlined NonNull::<T>::as_ptr) {
+                scope 7 (inlined core::slice::iter::macros::ptr_eq_in_slice::<T>) {
+                    scope 8 (inlined core::slice::iter::macros::ptr_eq_in_slice::runtime::<T>) {
+                        scope 9 (inlined <NonNull<T> as PartialEq>::eq) {
+                            let mut _5: *mut T;
+                            let mut _6: *mut T;
+                            scope 10 (inlined NonNull::<T>::as_ptr) {
+                            }
+                            scope 11 (inlined NonNull::<T>::as_ptr) {
+                            }
+                        }
                     }
                 }
             }
-            scope 5 (inlined std::ptr::const_ptr::<impl *const T>::addr) {
-                scope 6 (inlined std::ptr::const_ptr::<impl *const T>::cast::<()>) {
+            scope 5 (inlined core::slice::iter::macros::zst_len::<T>) {
+                scope 6 {
                 }
             }
         }
@@ -39,16 +43,16 @@ fn slice_iter_generic_is_empty(_1: &std::slice::Iter<'_, T>) -> bool {
         _2 = copy ((*_1).1: *const T);
         _3 = copy _2 as std::ptr::NonNull<T> (Transmute);
         StorageDead(_2);
-        StorageLive(_5);
         StorageLive(_4);
         _4 = copy ((*_1).0: std::ptr::NonNull<T>);
+        StorageLive(_5);
         _5 = copy _4 as *mut T (Transmute);
-        StorageDead(_4);
         StorageLive(_6);
         _6 = copy _3 as *mut T (Transmute);
         _0 = Eq(copy _5, copy _6);
         StorageDead(_6);
         StorageDead(_5);
+        StorageDead(_4);
         StorageDead(_3);
         goto -> bb3;
     }

@@ -5,6 +5,7 @@ fn slice_iter_mut_next_back(_1: &mut std::slice::IterMut<'_, T>) -> Option<&mut 
     let mut _0: std::option::Option<&mut T>;
     scope 1 (inlined <std::slice::IterMut<'_, T> as DoubleEndedIterator>::next_back) {
         let mut _2: *mut T;
+        let mut _4: std::ptr::NonNull<T>;
         let mut _7: bool;
         let mut _8: *mut T;
         let mut _21: &mut T;
@@ -14,24 +15,27 @@ fn slice_iter_mut_next_back(_1: &mut std::slice::IterMut<'_, T>) -> Option<&mut 
             scope 3 {
             }
             scope 4 {
-                scope 7 (inlined <NonNull<T> as PartialEq>::eq) {
-                    let mut _4: std::ptr::NonNull<T>;
-                    let mut _5: *mut T;
-                    let mut _6: *mut T;
-                    scope 8 (inlined NonNull::<T>::as_ptr) {
-                    }
-                    scope 9 (inlined NonNull::<T>::as_ptr) {
+                scope 7 (inlined core::slice::iter::macros::ptr_eq_in_slice::<T>) {
+                    scope 8 (inlined core::slice::iter::macros::ptr_eq_in_slice::runtime::<T>) {
+                        scope 9 (inlined <NonNull<T> as PartialEq>::eq) {
+                            let mut _5: *mut T;
+                            let mut _6: *mut T;
+                            scope 10 (inlined NonNull::<T>::as_ptr) {
+                            }
+                            scope 11 (inlined NonNull::<T>::as_ptr) {
+                            }
+                        }
                     }
                 }
             }
-            scope 5 (inlined std::ptr::mut_ptr::<impl *mut T>::addr) {
-                scope 6 (inlined std::ptr::mut_ptr::<impl *mut T>::cast::<()>) {
+            scope 5 (inlined core::slice::iter::macros::zst_len::<T>) {
+                scope 6 {
                 }
             }
         }
-        scope 10 (inlined std::slice::IterMut::<'_, T>::next_back_unchecked) {
+        scope 12 (inlined std::slice::IterMut::<'_, T>::next_back_unchecked) {
             let mut _15: std::ptr::NonNull<T>;
-            scope 11 (inlined std::slice::IterMut::<'_, T>::pre_dec_end) {
+            scope 13 (inlined std::slice::IterMut::<'_, T>::pre_dec_end) {
                 let mut _10: *mut *mut T;
                 let mut _11: *mut std::ptr::NonNull<T>;
                 let mut _12: std::ptr::NonNull<T>;
@@ -39,40 +43,41 @@ fn slice_iter_mut_next_back(_1: &mut std::slice::IterMut<'_, T>) -> Option<&mut 
                 let mut _17: *mut usize;
                 let mut _18: usize;
                 let mut _19: usize;
-                scope 12 {
-                    scope 13 {
+                scope 14 {
+                    scope 15 {
                     }
-                    scope 14 {
-                        scope 17 (inlined NonNull::<T>::sub) {
-                            scope 18 (inlined #[track_caller] core::num::<impl isize>::unchecked_neg) {
-                                scope 19 (inlined core::ub_checks::check_language_ub) {
-                                    scope 20 (inlined core::ub_checks::check_language_ub::runtime) {
+                    scope 16 {
+                        scope 19 (inlined NonNull::<T>::sub) {
+                            scope 20 (inlined #[track_caller] core::num::<impl isize>::unchecked_neg) {
+                                scope 21 (inlined core::ub_checks::check_language_ub) {
+                                    scope 22 (inlined core::ub_checks::check_language_ub::runtime) {
                                     }
                                 }
                             }
-                            scope 21 (inlined NonNull::<T>::offset) {
+                            scope 23 (inlined NonNull::<T>::offset) {
                                 let mut _13: *mut T;
                                 let mut _14: *mut T;
-                                scope 22 (inlined NonNull::<T>::as_ptr) {
+                                scope 24 (inlined NonNull::<T>::as_ptr) {
                                 }
                             }
                         }
                     }
-                    scope 15 (inlined std::ptr::mut_ptr::<impl *mut *mut T>::cast::<usize>) {
+                    scope 17 (inlined std::ptr::mut_ptr::<impl *mut *mut T>::cast::<usize>) {
                     }
-                    scope 16 (inlined std::ptr::mut_ptr::<impl *mut *mut T>::cast::<NonNull<T>>) {
+                    scope 18 (inlined std::ptr::mut_ptr::<impl *mut *mut T>::cast::<NonNull<T>>) {
                     }
                 }
             }
-            scope 23 (inlined NonNull::<T>::as_mut::<'_>) {
+            scope 25 (inlined NonNull::<T>::as_mut::<'_>) {
                 let mut _20: *mut T;
-                scope 24 (inlined NonNull::<T>::as_ptr) {
+                scope 26 (inlined NonNull::<T>::as_ptr) {
                 }
             }
         }
     }
 
     bb0: {
+        StorageLive(_8);
         StorageLive(_2);
         StorageLive(_7);
         switchInt(const <T as std::mem::SizedTypeProperties>::IS_ZST) -> [0: bb1, otherwise: bb2];
@@ -82,26 +87,24 @@ fn slice_iter_mut_next_back(_1: &mut std::slice::IterMut<'_, T>) -> Option<&mut 
         StorageLive(_3);
         _2 = copy ((*_1).1: *mut T);
         _3 = copy _2 as std::ptr::NonNull<T> (Transmute);
-        StorageLive(_5);
         StorageLive(_4);
         _4 = copy ((*_1).0: std::ptr::NonNull<T>);
+        StorageLive(_5);
         _5 = copy _4 as *mut T (Transmute);
-        StorageDead(_4);
         StorageLive(_6);
         _6 = copy _3 as *mut T (Transmute);
         _7 = Eq(copy _5, copy _6);
         StorageDead(_6);
         StorageDead(_5);
+        StorageDead(_4);
         StorageDead(_3);
         goto -> bb3;
     }
 
     bb2: {
         StorageLive(_9);
-        StorageLive(_8);
         _8 = copy ((*_1).1: *mut T);
         _9 = copy _8 as usize (Transmute);
-        StorageDead(_8);
         _7 = Eq(copy _9, const 0_usize);
         StorageDead(_9);
         goto -> bb3;
@@ -184,6 +187,7 @@ fn slice_iter_mut_next_back(_1: &mut std::slice::IterMut<'_, T>) -> Option<&mut 
     bb11: {
         StorageDead(_7);
         StorageDead(_2);
+        StorageDead(_8);
         return;
     }
 }
