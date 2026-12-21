@@ -1313,6 +1313,12 @@ pub fn full_analysis(tcx: TyCtxt<'_>) {
         let _ = tcx.all_canonical_symbols(());
     });
 
+    if let Some(ref wasm_path) = tcx.sess.opts.unstable_opts.wasm_analyzer {
+        sess.time("wasm_analyzer", || {
+            crate::wasm_analyzer::run(tcx, wasm_path);
+        });
+    }
+
     // If `-Zvalidate-mir` is set, we also want to compute the final MIR for each item
     // (either its `mir_for_ctfe` or `optimized_mir`) since that helps uncover any bugs
     // in MIR optimizations that may only be reachable through codegen, or other codepaths

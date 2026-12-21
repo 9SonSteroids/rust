@@ -3140,6 +3140,8 @@ written to standard error output)"),
         Requires `-Clto[=[fat,yes]]`"),
     wasi_exec_model: Option<WasiExecModel> = (None, parse_wasi_exec_model, [TRACKED],
         "whether to build a wasi command or reactor"),
+    wasm_analyzer: Option<PathBuf> = (None, parse_opt_pathbuf, [TRACKED_NO_CRATE_HASH],
+        "path to a Wasm analyzer module to run after MIR analysis"),
     // This option only still exists to provide a more gradual transition path for people who need
     // the spec-complaint C ABI to be used.
     // FIXME remove this after a couple releases

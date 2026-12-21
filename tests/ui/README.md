@@ -1591,6 +1591,10 @@ See
 
 These tests target the `wasm32` architecture specifically. They are usually regression tests for WASM-specific bugs which were observed in the past.
 
+## `tests/ui/wasm-analyzer/`
+
+Tests for the unstable `-Zwasm-analyzer` WebAssembly code-analysis host flag.
+
 ## `tests/ui/wf/`: Well-formedness checking
 
 Tests on various well-formedness checks, e.g. [Type-checking normal functions](https://rustc-dev-guide.rust-lang.org/traits/lowering-to-logic.html).

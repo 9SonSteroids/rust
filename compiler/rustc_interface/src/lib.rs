@@ -12,6 +12,7 @@ mod limits;
 pub mod passes;
 mod queries;
 pub mod util;
+mod wasm_analyzer;
 
 pub use callbacks::setup_callbacks;
 pub use interface::{Config, run_compiler};

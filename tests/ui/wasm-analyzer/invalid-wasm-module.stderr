@@ -1,0 +1,14 @@
+error: Wasm analyzer `$FILE` failed: invalid Wasm module: magic header not detected: bad magic number - expected=[
+           0x0,
+           0x61,
+           0x73,
+           0x6d,
+       ] actual=[
+           0x2f,
+           0x2f,
+           0x40,
+           0x20,
+       ] (at offset 0x0)
+
+error: aborting due to 1 previous error
+

@@ -51,7 +51,10 @@ rustc_thread_pool = { path = "../rustc_thread_pool" }
 rustc_trait_selection = { path = "../rustc_trait_selection" }
 rustc_traits = { path = "../rustc_traits" }
 rustc_ty_utils = { path = "../rustc_ty_utils" }
+serde = { version = "1.0.125", features = ["derive"] }
+serde_json = "1.0.59"
 tracing = "0.1"
+wasmi = { version = "2.0.6", default-features = false, features = ["stable", "std", "validate", "portable-dispatch"] }
 # tidy-alphabetical-end
 
 [dev-dependencies]

@@ -948,6 +948,7 @@ fn test_unstable_options_tracking_hash() {
     tracked_no_crate_hash!(trim_diagnostic_paths, false);
     tracked_no_crate_hash!(unstable_options, true);
     tracked_no_crate_hash!(verbose_internals, true);
+    tracked_no_crate_hash!(wasm_analyzer, Some(PathBuf::from("analyzer.wasm")));
 }
 
 #[test]
